@@ -64,7 +64,7 @@ def test_manifest_declares_basic_voices() -> None:
         "basic_en_male",
     ]
     assert all(len(voice.instruct) >= 10 for voice in voices)
-    assert all(voice.ref_text for voice in voices)
+    assert all(100 <= len(voice.ref_text) <= 600 for voice in voices)
 
 
 def test_manifest_rejects_invalid_slug(tmp_path: Path) -> None:
