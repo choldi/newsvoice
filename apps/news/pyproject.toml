@@ -37,6 +37,9 @@ dependencies = [
     "tts-contract",
 ]
 
+[project.scripts]
+voxcpm2-book = "src.voxcpm2_book.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",

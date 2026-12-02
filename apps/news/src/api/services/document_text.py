@@ -284,23 +284,35 @@ def _extract_plain(data: bytes, filename: str, kind: str) -> ExtractedDocument:
     return ExtractedDocument(title=title, text=text, kind=kind, char_count=len(text), blocks=blocks)
 
 
-def extract_document(data: bytes, filename: str, kind: str | None = None) -> ExtractedDocument:
+def extract_document(
+    data: bytes,
+    filename: str,
+    kind: str | None = None,
+    max_chars: int | None = None,
+) -> ExtractedDocument:
     """Extract speech-ready text from an uploaded document.
 
     Args:
         data: Raw upload bytes.
         filename: Original filename (drives the kind and the fallback title).
         kind: Optional pre-sniffed kind; sniffed from the filename when absent.
+        max_chars: Optional character cap overriding
+            ``doc_tts_max_source_chars``. Useful for offline book renders that
+            are intentionally larger than the web upload limit.
 
     Returns:
-        The extracted document, already capped by ``doc_tts_max_source_chars``.
+        The extracted document, capped by ``max_chars`` or
+        ``doc_tts_max_source_chars`` when no override is supplied.
 
     Raises:
         DocumentExtractionError: On an unsupported type, a corrupt file, a
             document without text or one longer than the configured limit.
+        ValueError: When ``max_chars`` is not positive.
     """
     if not data:
         raise DocumentExtractionError("uploaded file is empty")
+    if max_chars is not None and max_chars < 1:
+        raise ValueError("max_chars must be >= 1")
     detected = kind or sniff_kind(filename)
     if detected == "pdf":
         document = _extract_pdf(data, filename)
@@ -309,11 +321,11 @@ def extract_document(data: bytes, filename: str, kind: str | None = None) -> Ext
     else:
         document = _extract_plain(data, filename, detected)
 
-    limit = get_settings().doc_tts_max_source_chars
+    limit = max_chars if max_chars is not None else get_settings().doc_tts_max_source_chars
     if document.char_count > limit:
         raise DocumentExtractionError(
             f"document too long: {document.char_count} characters "
-            f"(doc_tts_max_source_chars={limit}); split it into parts"
+            f"(limit={limit}); split it into parts"
         )
     logger.info(
         "document_extracted",

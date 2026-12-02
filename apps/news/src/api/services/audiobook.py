@@ -522,6 +522,50 @@ def _mux_m4b(
         raise
 
 
+def probe_duration(path: Path) -> float:
+    """Return a media file's duration in seconds (0 when ffprobe fails)."""
+    return _probe_duration(path)
+
+
+def concat_audio_files(files: list[Path], out_path: Path, tmp_dir: Path) -> Path:
+    """Join audio files in playback order using the audiobook rules."""
+    return _concat_audio_files(files, out_path, tmp_dir)
+
+
+def apply_loudnorm(src: Path, out_path: Path) -> Path:
+    """Normalize loudness with the same target as the audiobook pipeline."""
+    return _apply_loudnorm(src, out_path)
+
+
+def write_ffmeta(
+    path: Path,
+    *,
+    title: str,
+    author: str,
+    chapter_titles: list[str],
+    durations: list[float],
+) -> None:
+    """Write the ffmpeg chapter/metadata sidecar for an M4B."""
+    _write_ffmeta(
+        path,
+        title=title,
+        author=author,
+        chapter_titles=chapter_titles,
+        durations=durations,
+    )
+
+
+def mux_m4b(
+    *,
+    merged: Path,
+    meta_file: Path,
+    cover_path: str | None,
+    out_path: Path,
+) -> None:
+    """Mux audio, chapters and optional cover into an M4B."""
+    _mux_m4b(merged=merged, meta_file=meta_file, cover_path=cover_path, out_path=out_path)
+
+
 class AudiobookService:
     def __init__(self, base_dir: str | None = None) -> None:
         settings = get_settings()
